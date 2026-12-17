@@ -13,6 +13,20 @@ Around 50 resources are created, the diagram below shows some of the main featur
 
 ![Multi availability zone architecture](./docs/architecture.png)
 
+## Security
+
+Components run untrusted containers, so the environment is locked down:
+
+- The VPC has no internet access, jobs can only reach the S3 gateway endpoint (restricted by an endpoint policy to the I/O buckets).
+- A Route 53 Resolver DNS Firewall blocks all DNS queries except for S3 domains, preventing DNS tunnelling. It fails closed.
+- The SageMaker execution role can only be assumed by training jobs named `<name_prefix>-*` in this account (confused deputy prevention), and can only delete network interfaces in the components VPC.
+
+- Jobs can only publish CloudWatch metrics to the `/aws/sagemaker/TrainingJobs` namespace.
+- Only training job state changes for jobs named `<name_prefix>-*` are forwarded to the stopped events queue.
+- The I/O buckets deny requests that do not use TLS.
+
+Note that all jobs share a single execution role, so isolation between jobs relies on the S3 object keys being unguessable.
+
 ## Costs
 
 Please note that **many of the resources launched by this module are not covered by the AWS free tier**.

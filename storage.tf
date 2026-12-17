@@ -112,6 +112,42 @@ resource "aws_s3_bucket_lifecycle_configuration" "io" {
   }
 }
 
+data "aws_iam_policy_document" "io_tls_only" {
+  for_each = aws_s3_bucket.io
+
+  statement {
+    sid     = "DenyInsecureTransport"
+    effect  = "Deny"
+    actions = ["s3:*"]
+    resources = [
+      each.value.arn,
+      "${each.value.arn}/*",
+    ]
+
+    principals {
+      type        = "*"
+      identifiers = ["*"]
+    }
+
+    condition {
+      test     = "Bool"
+      variable = "aws:SecureTransport"
+      values   = ["false"]
+    }
+  }
+}
+
+resource "aws_s3_bucket_policy" "io" {
+  for_each = aws_s3_bucket.io
+
+  bucket = each.value.id
+  policy = data.aws_iam_policy_document.io_tls_only[each.key].json
+
+  # The public access block must exist first, otherwise applying the policy
+  # can race with it
+  depends_on = [aws_s3_bucket_public_access_block.io]
+}
+
 resource "aws_s3_bucket_public_access_block" "io" {
   for_each = aws_s3_bucket.io
 

@@ -45,6 +45,11 @@ resource "aws_cloudwatch_event_rule" "stopped_training_jobs" {
     "aws.sagemaker"
   ],
   "detail": {
+    "TrainingJobName": [
+      {
+        "prefix": "${var.name_prefix}-"
+      }
+    ],
     "TrainingJobStatus": [
       "Completed",
       "Failed",

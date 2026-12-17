@@ -53,6 +53,23 @@ data "aws_iam_policy_document" "sm_assume_role" {
       type        = "Service"
       identifiers = ["sagemaker.amazonaws.com"]
     }
+
+    # Confused deputy prevention, only training jobs created by this module
+    # in this account can assume the role
+    # https://docs.aws.amazon.com/sagemaker/latest/dg/security-confused-deputy-prevention.html
+    condition {
+      test     = "StringEquals"
+      variable = "aws:SourceAccount"
+      values   = [data.aws_caller_identity.current.account_id]
+    }
+
+    condition {
+      test     = "ArnLike"
+      variable = "aws:SourceArn"
+      values = [
+        "arn:aws:sagemaker:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:training-job/${var.name_prefix}-*",
+      ]
+    }
   }
 }
 
@@ -120,6 +137,11 @@ data "aws_iam_policy_document" "execution" {
     resources = [
       "*" # Resource level scopes not supported for cloudwatch
     ]
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["/aws/sagemaker/TrainingJobs"]
+    }
   }
 
   statement {
@@ -155,10 +177,15 @@ data "aws_iam_policy_document" "execution" {
       "ec2:DeleteNetworkInterface",
     ]
     resources = [
-      # Allows deleting any network interface but this is safe
-      # as there is no EC2 endpoint in the VPC
       "arn:aws:ec2:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:network-interface/*",
     ]
+    # Only interfaces in the components VPC, so that leaked credentials
+    # cannot be used to delete interfaces elsewhere in the account
+    condition {
+      test     = "StringEquals"
+      variable = "ec2:Vpc"
+      values   = [aws_vpc.this.arn]
+    }
   }
 
   statement {

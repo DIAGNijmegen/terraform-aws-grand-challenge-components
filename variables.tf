@@ -64,6 +64,6 @@ variable "allowed_instance_types" {
 
 variable "maximum_runtime_seconds" {
   type        = number
-  default     = 24 * 60 * 60
+  default     = (24 * 60 + 5) * 60 # 24 hours plus 5 minutes setup
   description = "The maximum timeout for the training jobs"
 }
