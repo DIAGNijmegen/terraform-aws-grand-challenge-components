@@ -5,18 +5,20 @@
 resource "aws_route53_resolver_firewall_domain_list" "allowed" {
   name = "${var.name_prefix}-components-allowed"
 
+  # AWS normalises domain names to include the trailing dot, so it is
+  # written here to avoid a perpetual diff
   domains = [
-    "s3.${data.aws_region.current.region}.amazonaws.com",
-    "*.s3.${data.aws_region.current.region}.amazonaws.com",
-    "s3.amazonaws.com",
-    "*.s3.amazonaws.com",
+    "s3.${data.aws_region.current.region}.amazonaws.com.",
+    "*.s3.${data.aws_region.current.region}.amazonaws.com.",
+    "s3.amazonaws.com.",
+    "*.s3.amazonaws.com.",
   ]
 }
 
 resource "aws_route53_resolver_firewall_domain_list" "blocked" {
   name = "${var.name_prefix}-components-blocked"
 
-  domains = ["*"]
+  domains = ["*."]
 }
 
 resource "aws_route53_resolver_firewall_rule_group" "this" {
