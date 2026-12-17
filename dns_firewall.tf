@@ -29,6 +29,12 @@ resource "aws_route53_resolver_firewall_rule" "allow" {
   firewall_domain_list_id = aws_route53_resolver_firewall_domain_list.allowed.id
   firewall_rule_group_id  = aws_route53_resolver_firewall_rule_group.this.id
   priority                = 100
+
+  # S3 names are CNAMEs to regional S3 names (e.g. s3-r-w.<region>.amazonaws.com)
+  # which are not in the allowed list. By default every name in the CNAME
+  # chain is inspected, so the lookup would fall through to the block rule.
+  # Trust the chain of an allowed name, the targets are controlled by AWS.
+  firewall_domain_redirection_action = "TRUST_REDIRECTION_DOMAIN"
 }
 
 resource "aws_route53_resolver_firewall_rule" "block" {
