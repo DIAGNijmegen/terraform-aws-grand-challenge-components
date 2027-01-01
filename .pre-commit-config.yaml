@@ -6,10 +6,10 @@ repos:
       - id: mixed-line-ending
       - id: trailing-whitespace
   - repo: https://github.com/antonbabenko/pre-commit-terraform
-    rev: v1.109.5
+    rev: v1.110.0
     hooks:
       - id: terraform_fmt
   - repo: https://github.com/bridgecrewio/checkov.git
-    rev: '3.4.11'
+    rev: '3.4.20'
     hooks:
       - id: checkov
